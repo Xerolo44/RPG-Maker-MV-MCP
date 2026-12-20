@@ -61,7 +61,7 @@ export function registerDatabaseTools(server: McpServer, project: Project): void
         type: typeSchema,
         id: z.number().int().min(1).describe("Record id (1-based)"),
         data: z
-          .record(z.unknown())
+          .record(z.string(), z.unknown())
           .describe("Fields to set (or the complete record when merge=false)"),
         merge: z.boolean().default(true).describe("Merge into existing record (true) or replace (false)"),
       },
@@ -88,7 +88,7 @@ export function registerDatabaseTools(server: McpServer, project: Project): void
         "Append a new record to a database. The new record's fields are copied from `data`; missing fields should be filled in to match the shape of existing records (fetch one with get_record as a template first). Returns the new id.",
       inputSchema: {
         type: typeSchema,
-        data: z.record(z.unknown()).describe("The record fields (id is assigned automatically)"),
+        data: z.record(z.string(), z.unknown()).describe("The record fields (id is assigned automatically)"),
       },
     },
     safe(async ({ type, data }) => {
@@ -181,7 +181,7 @@ export function registerDatabaseTools(server: McpServer, project: Project): void
       description:
         "Shallow-merge the given top-level fields into System.json (e.g. gameTitle, startMapId, startX, startY, switches, variables).",
       inputSchema: {
-        data: z.record(z.unknown()).describe("Top-level System.json fields to set"),
+        data: z.record(z.string(), z.unknown()).describe("Top-level System.json fields to set"),
       },
     },
     safe(async ({ data }) => {

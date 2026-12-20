@@ -267,7 +267,7 @@ export function registerMapTools(server: McpServer, project: Project): void {
         "Shallow-merge fields into a map's JSON (e.g. displayName, note, bgm, encounterList). Refuses to touch 'data' or 'events' — use the event tools for events and paint_tiles for tiles. To switch tilesets prefer set_map_tileset.",
       inputSchema: {
         mapId: z.number().int().min(1),
-        data: z.record(z.unknown()).describe("Map property fields to set"),
+        data: z.record(z.string(), z.unknown()).describe("Map property fields to set"),
       },
     },
     safe(async ({ mapId, data }) => {
@@ -313,7 +313,7 @@ export function registerMapTools(server: McpServer, project: Project): void {
       inputSchema: {
         mapId: z.number().int().min(1),
         eventId: z.number().int().min(1),
-        event: z.record(z.unknown()).describe("Complete event object (name, x, y, note, pages)"),
+        event: z.record(z.string(), z.unknown()).describe("Complete event object (name, x, y, note, pages)"),
       },
     },
     safe(async ({ mapId, eventId, event }) => {
@@ -343,7 +343,7 @@ export function registerMapTools(server: McpServer, project: Project): void {
         y: z.number().int().min(0),
         note: z.string().default(""),
         pages: z
-          .array(z.record(z.unknown()))
+          .array(z.record(z.string(), z.unknown()))
           .optional()
           .describe("Optional event pages; defaults to one empty page"),
       },

@@ -153,10 +153,7 @@ const optionalBool = z.boolean().optional();
 const assetName = z.string().max(255).regex(/^[^\u0000-\u001f\u007f]*$/, "name must not contain control characters (newlines, NUL, ...)");
 
 const targetSchema = z.union([z.literal("player"), z.literal("this"), z.number().int().min(1)], {
-  errorMap: (issue, ctx) =>
-    issue.code === "invalid_union"
-      ? { message: 'target must be "player", "this" or a positive event id' }
-      : { message: ctx.defaultError },
+  error: 'target must be "player", "this" or a positive event id',
 });
 
 const STEP_HELP =
@@ -173,14 +170,20 @@ const routeStepUnion = z.union(
     z.object({ speed: intIn(1, 6) }).strict(),
     z.object({ frequency: intIn(1, 5) }).strict(),
   ],
-  { errorMap: (issue, ctx) => (issue.code === "invalid_union" ? { message: STEP_HELP } : { message: ctx.defaultError }) },
+  { error: (issue) => {
+    const input = issue.input;
+    if (typeof input !== "object" || input === null || Array.isArray(input)) return STEP_HELP;
+    const keys = Object.keys(input);
+    if (keys.length !== 1) return STEP_HELP;
+    const branch = ["jump", "wait", "switchOn", "switchOff", "speed", "frequency"].indexOf(keys[0]);
+    if (branch < 0) return STEP_HELP;
+    const detail = issue.errors[branch + 1]?.map((entry) => entry.message).join("; ");
+    return detail ? `${STEP_HELP} ${detail}` : STEP_HELP;
+  } },
 );
 
-// A custom check (not the union itself) so a bad step is reported as one clear issue instead of an aborted union.
-const routeStepSchema = z.custom<RouteStep>().superRefine((step, ctx) => {
-  const r = routeStepUnion.safeParse(step);
-  if (!r.success) for (const issue of r.error.issues) ctx.addIssue({ code: z.ZodIssueCode.custom, message: issue.message, path: issue.path });
-});
+// Keep the route schema representable in JSON Schema for MCP tool discovery.
+const routeStepSchema = routeStepUnion;
 
 const presentationSchemas = {
   wait: z.object({ wait: intIn(1, 6000) }).strict(),
@@ -293,8 +296,7 @@ function commentLines(value: string | string[]): string[] {
 
 const commentSchema = z
   .union([z.string(), z.array(z.string())], {
-    errorMap: (issue, ctx) =>
-      issue.code === "invalid_union" ? { message: "comment must be a string or an array of strings" } : { message: ctx.defaultError },
+    error: "comment must be a string or an array of strings",
   })
   .superRefine((value, ctx) => {
     const lines = typeof value === "string" ? [value] : value;
@@ -379,7 +381,7 @@ const leafSchemas = { ...presentationSchemas, ...flowSchemas } as const;
 type LeafKey = keyof typeof leafSchemas;
 const LEAF_KEYS = Object.keys(leafSchemas) as LeafKey[];
 
-const nodeSchema: z.ZodType<DialogueNode, z.ZodTypeDef, unknown> = z.lazy(() =>
+const nodeSchema: z.ZodType<DialogueNode, unknown> = z.lazy(() =>
   z.union([
     z
       .object({
@@ -454,7 +456,7 @@ const depthMessage = (depth: number) =>
   `Dialogue tree is nested ${depth} levels deep (choices/if/battle bodies count as a level); the maximum is ${MAX_DIALOGUE_DEPTH}.`;
 
 /** A single dialogue node, recursively validated; nesting deeper than 8 levels is rejected. */
-export const dialogueNodeSchema: z.ZodType<DialogueNode, z.ZodTypeDef, unknown> = nodeSchema.superRefine((node, ctx) => {
+export const dialogueNodeSchema: z.ZodType<DialogueNode, unknown> = nodeSchema.superRefine((node, ctx) => {
   const depth = depthOf([node]);
   if (depth > MAX_DIALOGUE_DEPTH) ctx.addIssue({ code: z.ZodIssueCode.custom, message: depthMessage(depth) });
 });
