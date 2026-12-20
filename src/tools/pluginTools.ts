@@ -244,7 +244,7 @@ export function registerPluginTools(server: McpServer, project: Project): void {
         name: z.string().describe("Plugin name as it appears in list_plugins"),
         status: z.boolean().optional().describe("true = enabled, false = disabled"),
         parameters: z
-          .record(z.string())
+          .record(z.string(), z.string())
           .optional()
           .describe("Parameter values to merge into the plugin's parameters"),
       },
@@ -274,7 +274,7 @@ export function registerPluginTools(server: McpServer, project: Project): void {
         name: z.string(),
         status: z.boolean().default(true),
         description: z.string().default(""),
-        parameters: z.record(z.string()).default({}),
+        parameters: z.record(z.string(), z.string()).default({}),
       },
     },
     safe(async ({ name, status, description, parameters }) => {

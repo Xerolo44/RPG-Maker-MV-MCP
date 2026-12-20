@@ -270,19 +270,19 @@ test("moveRoute rejects an unknown step name with a message that lists the vocab
   const text = rejected({ moveRoute: { target: "this", steps: ["down", "dance"] } }, /Invalid move route step/);
   assert.match(text, /turnDown/);
   rejected({ moveRoute: { target: "this", steps: [{ fly: 1 }] } }, /Invalid move route step/);
-  rejected({ moveRoute: { target: "this", steps: [{ jump: { x: 1, y: 1 }, wait: 2 }] } }, /Unrecognized key/);
+  rejected({ moveRoute: { target: "this", steps: [{ jump: { x: 1, y: 1 }, wait: 2 }] } }, /Invalid move route step/);
   rejected({ moveRoute: { target: "this", steps: [42] } }, /Invalid move route step/);
 });
 
 test("moveRoute rejects non-integer jump coordinates, speed 7 and other out-of-range step values", () => {
-  rejected({ moveRoute: { target: "this", steps: [{ jump: { x: 1.5, y: 0 } }] } }, /integer/i);
+  rejected({ moveRoute: { target: "this", steps: [{ jump: { x: 1.5, y: 0 } }] } }, /(?:integer|\bint\b)/i);
   rejected({ moveRoute: { target: "this", steps: [{ jump: { x: 0, y: "1" } }] } }, /./);
   rejected({ moveRoute: { target: "this", steps: [{ jump: { x: 0 } }] } }, /./);
-  rejected({ moveRoute: { target: "this", steps: [{ speed: 7 }] } }, /less than or equal to 6/);
-  rejected({ moveRoute: { target: "this", steps: [{ speed: 0 }] } }, /greater than or equal to 1/);
-  rejected({ moveRoute: { target: "this", steps: [{ frequency: 6 }] } }, /less than or equal to 5/);
-  rejected({ moveRoute: { target: "this", steps: [{ wait: 0 }] } }, /greater than or equal to 1/);
-  rejected({ moveRoute: { target: "this", steps: [{ switchOn: 0 }] } }, /greater than or equal to 1/);
+  rejected({ moveRoute: { target: "this", steps: [{ speed: 7 }] } }, / <=6\b/);
+  rejected({ moveRoute: { target: "this", steps: [{ speed: 0 }] } }, / >=1\b/);
+  rejected({ moveRoute: { target: "this", steps: [{ frequency: 6 }] } }, / <=5\b/);
+  rejected({ moveRoute: { target: "this", steps: [{ wait: 0 }] } }, / >=1\b/);
+  rejected({ moveRoute: { target: "this", steps: [{ switchOn: 0 }] } }, / >=1\b/);
   accepted({ moveRoute: { target: "this", steps: [{ speed: 6 }, { speed: 1 }, { frequency: 5 }, { jump: { x: -3, y: 0 } }] } });
 });
 
@@ -332,11 +332,11 @@ test("jump coordinates are capped to -1000..1000", () => {
   accepted(jump(1000, -1000));
   accepted(jump(-1000, 1000));
   assert.deepEqual(compiled(jump(-1000, 1000))[1].parameters, [rc(14, -1000, 1000)]);
-  rejected(jump(1001, 0), /less than or equal to 1000/);
-  rejected(jump(0, -1001), /greater than or equal to -1000/);
-  rejected(jump(-1001, 0), /greater than or equal to -1000/);
-  rejected(jump(0, 1001), /less than or equal to 1000/);
-  rejected(jump(Number.MAX_SAFE_INTEGER, 0), /less than or equal to 1000/);
+  rejected(jump(1001, 0), / <=1000\b/);
+  rejected(jump(0, -1001), / >=-1000\b/);
+  rejected(jump(-1001, 0), / >=-1000\b/);
+  rejected(jump(0, 1001), / <=1000\b/);
+  rejected(jump(Number.MAX_SAFE_INTEGER, 0), / <=1000\b/);
 });
 
 test("moveRoute rejects bad targets, extra keys and non-boolean options", () => {
@@ -364,45 +364,45 @@ test("showPicture name follows the same control-character rule and must not be e
 
 test("ranges from the vocabulary table are enforced", () => {
   const bad = [
-    [{ wait: 0 }, /greater than or equal to 1/],
-    [{ wait: 6001 }, /less than or equal to 6000/],
-    [{ wait: 1.5 }, /integer/i],
+    [{ wait: 0 }, / >=1\b/],
+    [{ wait: 6001 }, / <=6000\b/],
+    [{ wait: 1.5 }, /(?:integer|\bint\b)/i],
     [{ fade: "sideways" }, /./],
-    [{ tint: { r: 256, g: 0, b: 0, gray: 0 } }, /less than or equal to 255/],
-    [{ tint: { r: -256, g: 0, b: 0, gray: 0 } }, /greater than or equal to -255/],
-    [{ tint: { r: 0, g: 0, b: 0, gray: 256 } }, /less than or equal to 255/],
-    [{ tint: { r: 0, g: 0, b: 0, gray: -1 } }, /greater than or equal to 0/],
-    [{ tint: { r: 0, g: 0, b: 0, gray: 0, frames: 0 } }, /greater than or equal to 1/],
-    [{ tint: { r: 0, g: 0, b: 0, gray: 0, frames: 601 } }, /less than or equal to 600/],
+    [{ tint: { r: 256, g: 0, b: 0, gray: 0 } }, / <=255\b/],
+    [{ tint: { r: -256, g: 0, b: 0, gray: 0 } }, / >=-255\b/],
+    [{ tint: { r: 0, g: 0, b: 0, gray: 256 } }, / <=255\b/],
+    [{ tint: { r: 0, g: 0, b: 0, gray: -1 } }, / >=0\b/],
+    [{ tint: { r: 0, g: 0, b: 0, gray: 0, frames: 0 } }, / >=1\b/],
+    [{ tint: { r: 0, g: 0, b: 0, gray: 0, frames: 601 } }, / <=600\b/],
     [{ tint: { r: 0, g: 0, b: 0 } }, /./],
-    [{ flash: { r: -1, g: 0, b: 0, intensity: 0 } }, /greater than or equal to 0/],
-    [{ flash: { r: 0, g: 0, b: 0, intensity: 256 } }, /less than or equal to 255/],
-    [{ shake: { power: 0 } }, /greater than or equal to 1/],
-    [{ shake: { speed: 10 } }, /less than or equal to 9/],
-    [{ shake: { frames: 0 } }, /greater than or equal to 1/],
+    [{ flash: { r: -1, g: 0, b: 0, intensity: 0 } }, / >=0\b/],
+    [{ flash: { r: 0, g: 0, b: 0, intensity: 256 } }, / <=255\b/],
+    [{ shake: { power: 0 } }, / >=1\b/],
+    [{ shake: { speed: 10 } }, / <=9\b/],
+    [{ shake: { frames: 0 } }, / >=1\b/],
     [{ weather: { type: "fog" } }, /./],
-    [{ weather: { type: "rain", power: 10 } }, /less than or equal to 9/],
+    [{ weather: { type: "rain", power: 10 } }, / <=9\b/],
     [{ playAudio: { kind: "voice", name: "x" } }, /./],
-    [{ playAudio: { kind: "bgm", name: "x", volume: 101 } }, /less than or equal to 100/],
-    [{ playAudio: { kind: "bgm", name: "x", pitch: 49 } }, /greater than or equal to 50/],
-    [{ playAudio: { kind: "bgm", name: "x", pan: 101 } }, /less than or equal to 100/],
+    [{ playAudio: { kind: "bgm", name: "x", volume: 101 } }, / <=100\b/],
+    [{ playAudio: { kind: "bgm", name: "x", pitch: 49 } }, / >=50\b/],
+    [{ playAudio: { kind: "bgm", name: "x", pan: 101 } }, / <=100\b/],
     [{ playAudio: { kind: "bgm" } }, /./],
     [{ fadeAudio: { kind: "me", seconds: 3 } }, /./],
-    [{ fadeAudio: { kind: "bgm", seconds: 0 } }, /greater than or equal to 1/],
-    [{ fadeAudio: { kind: "bgs", seconds: 61 } }, /less than or equal to 60/],
-    [{ showPicture: { id: 0, name: "P", x: 0, y: 0 } }, /greater than or equal to 1/],
-    [{ showPicture: { id: 101, name: "P", x: 0, y: 0 } }, /less than or equal to 100/],
-    [{ showPicture: { id: 1, name: "P", x: 0.5, y: 0 } }, /integer/i],
+    [{ fadeAudio: { kind: "bgm", seconds: 0 } }, / >=1\b/],
+    [{ fadeAudio: { kind: "bgs", seconds: 61 } }, / <=60\b/],
+    [{ showPicture: { id: 0, name: "P", x: 0, y: 0 } }, / >=1\b/],
+    [{ showPicture: { id: 101, name: "P", x: 0, y: 0 } }, / <=100\b/],
+    [{ showPicture: { id: 1, name: "P", x: 0.5, y: 0 } }, /(?:integer|\bint\b)/i],
     [{ showPicture: { id: 1, name: "P", x: 0, y: 0, origin: "left" } }, /./],
     [{ showPicture: { id: 1, name: "P", x: 0, y: 0, blend: "burn" } }, /./],
-    [{ showPicture: { id: 1, name: "P", x: 0, y: 0, opacity: 256 } }, /less than or equal to 255/],
-    [{ showPicture: { id: 1, name: "P", x: 0, y: 0, scaleX: -1 } }, /greater than or equal to 0/],
-    [{ erasePicture: 0 }, /greater than or equal to 1/],
-    [{ erasePicture: 101 }, /less than or equal to 100/],
-    [{ animation: { target: "player", animationId: 0 } }, /greater than or equal to 1/],
+    [{ showPicture: { id: 1, name: "P", x: 0, y: 0, opacity: 256 } }, / <=255\b/],
+    [{ showPicture: { id: 1, name: "P", x: 0, y: 0, scaleX: -1 } }, / >=0\b/],
+    [{ erasePicture: 0 }, / >=1\b/],
+    [{ erasePicture: 101 }, / <=100\b/],
+    [{ animation: { target: "player", animationId: 0 } }, / >=1\b/],
     [{ animation: { target: -1, animationId: 1 } }, /target/],
-    [{ balloon: { target: "this", balloonId: 0 } }, /greater than or equal to 1/],
-    [{ balloon: { target: "this", balloonId: 11 } }, /less than or equal to 10/],
+    [{ balloon: { target: "this", balloonId: 0 } }, / >=1\b/],
+    [{ balloon: { target: "this", balloonId: 11 } }, / <=10\b/],
   ];
   for (const [node, pattern] of bad) rejected(node, pattern);
 });
@@ -475,18 +475,20 @@ async function withProjectServer(fn) {
 test("build_dialogue_tree writes a presentation tree and rejects a bad move route without touching the map", async () => {
   await withProjectServer(async (client, { mapFile }) => {
     const before = await fs.readFile(mapFile, "utf8");
-    const bad = await client.callTool({
-      name: "build_dialogue_tree",
-      arguments: { tree: [{ wait: 5 }, { moveRoute: { target: "this", steps: ["down", { speed: 7 }] } }], mapId: 1, eventId: 1 },
-    });
-    assert.equal(bad.isError, true);
-    assert.match(bad.content[0].text, /less than or equal to 6/);
-    const unknown = await client.callTool({
-      name: "build_dialogue_tree",
-      arguments: { tree: [{ moveRoute: { target: "this", steps: ["dance"] } }], mapId: 1, eventId: 1 },
-    });
-    assert.equal(unknown.isError, true);
-    assert.match(unknown.content[0].text, /Invalid move route step/);
+    const expectRejected = async (tree, pattern) => {
+      // The SDK can reject invalid input before the handler, or return a tool error.
+      const result = await client.callTool({
+        name: "build_dialogue_tree",
+        arguments: { tree, mapId: 1, eventId: 1 },
+      }).catch((error) => {
+        assert.equal(error.code, -32602);
+        return { isError: true, content: [{ text: error.message }] };
+      });
+      assert.equal(result.isError, true);
+      assert.match(result.content[0].text, pattern);
+    };
+    await expectRejected([{ wait: 5 }, { moveRoute: { target: "this", steps: ["down", { speed: 7 }] } }], /<=6\b/);
+    await expectRejected([{ moveRoute: { target: "this", steps: ["dance"] } }], /Invalid move route step|Invalid input at tree\[0\]/);
     assert.equal(await fs.readFile(mapFile, "utf8"), before);
 
     const ok = await client.callTool({

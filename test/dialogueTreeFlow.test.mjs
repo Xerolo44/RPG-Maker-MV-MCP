@@ -151,8 +151,8 @@ test("shop needs 1-40 goods with valid types, ids and prices", () => {
   rejected({ shop: { goods: [] } }, /at least 1/);
   rejected({ shop: { goods: Array(41).fill({ type: "item", id: 1 }) } }, /at most 40/);
   rejected({ shop: { goods: [{ type: "potion", id: 1 }] } }, /./);
-  rejected({ shop: { goods: [{ type: "item", id: 0 }] } }, /greater than or equal to 1/);
-  rejected({ shop: { goods: [{ type: "item", id: 1, price: -1 }] } }, /greater than or equal to 0/);
+  rejected({ shop: { goods: [{ type: "item", id: 0 }] } }, / >=1\b/);
+  rejected({ shop: { goods: [{ type: "item", id: 1, price: -1 }] } }, / >=0\b/);
   rejected({ shop: { goods: [{ type: "item", id: 1, typo: 1 }] } }, /Unrecognized key/);
   rejected({ shop: { goods: [{ type: "item", id: 1 }], purchaseOnly: "yes" } }, /./);
   rejected({ shop: {} }, /./);
@@ -305,13 +305,13 @@ test("battle with onEscape but canEscape false (or onLose without canLose) is re
 
 test("battle validates troopId, flags, unknown keys and branch contents", () => {
   rejected({ battle: {} }, /./);
-  rejected({ battle: { troopId: 0 } }, /greater than or equal to 1/);
-  rejected({ battle: { troopId: 1.5 } }, /integer/i);
+  rejected({ battle: { troopId: 0 } }, / >=1\b/);
+  rejected({ battle: { troopId: 1.5 } }, /(?:integer|\bint\b)/i);
   rejected({ battle: { troopId: 1, canEscape: "yes" } }, /./);
   rejected({ battle: { troopId: 1, onWin: "win" } }, /./);
   rejected({ battle: { troopId: 1, typo: 1 } }, /Unrecognized key/);
   rejected({ battle: { troopId: 1, onWin: [{ nonsense: 1 }] } }, /./);
-  rejected({ battle: { troopId: 1, onWin: [{ wait: 0 }] } }, /greater than or equal to 1/);
+  rejected({ battle: { troopId: 1, onWin: [{ wait: 0 }] } }, / >=1\b/);
 });
 
 test("battle branch bodies count towards the nesting limit: depth 8 passes, depth 9 is rejected", () => {
@@ -349,32 +349,32 @@ test("battle branches are reachable through the game-flow tree as a whole cutsce
 test("ranges and keys of the simple game-flow nodes are enforced", () => {
   const bad = [
     [{ gold: 0 }, /gold must not be 0/],
-    [{ gold: 1.5 }, /integer/i],
-    [{ gold: 100000000 }, /less than or equal to 99999999/],
-    [{ gold: -100000000 }, /greater than or equal to -99999999/],
+    [{ gold: 1.5 }, /(?:integer|\bint\b)/i],
+    [{ gold: 100000000 }, / <=99999999\b/],
+    [{ gold: -100000000 }, / >=-99999999\b/],
     [{ item: { kind: "item", id: 1, count: 0 } }, /count must not be 0/],
-    [{ item: { kind: "item", id: 1, count: 100 } }, /less than or equal to 99/],
-    [{ item: { kind: "item", id: 1, count: -100 } }, /greater than or equal to -99/],
+    [{ item: { kind: "item", id: 1, count: 100 } }, / <=99\b/],
+    [{ item: { kind: "item", id: 1, count: -100 } }, / >=-99\b/],
     [{ item: { kind: "key", id: 1, count: 1 } }, /./],
-    [{ item: { kind: "item", id: 0, count: 1 } }, /greater than or equal to 1/],
+    [{ item: { kind: "item", id: 0, count: 1 } }, / >=1\b/],
     [{ item: { kind: "item", id: 1 } }, /./],
     [{ item: { kind: "item", id: 1, count: 1, typo: 1 } }, /Unrecognized key/],
-    [{ party: { actorId: 0, action: "add" } }, /greater than or equal to 1/],
+    [{ party: { actorId: 0, action: "add" } }, / >=1\b/],
     [{ party: { actorId: 1, action: "swap" } }, /./],
     [{ party: { actorId: 1, action: "add", initialize: 1 } }, /./],
-    [{ learnSkill: { actorId: 1, skillId: 0 } }, /greater than or equal to 1/],
-    [{ learnSkill: { actorId: 0, skillId: 1 } }, /greater than or equal to 1/],
+    [{ learnSkill: { actorId: 1, skillId: 0 } }, / >=1\b/],
+    [{ learnSkill: { actorId: 0, skillId: 1 } }, / >=1\b/],
     [{ learnSkill: { actorId: 1, skillId: 1, forget: "no" } }, /./],
     [{ recoverAll: false }, /./],
-    [{ nameInput: { actorId: 1, maxChars: 0 } }, /greater than or equal to 1/],
-    [{ nameInput: { actorId: 1, maxChars: 17 } }, /less than or equal to 16/],
-    [{ nameInput: { actorId: 0, maxChars: 8 } }, /greater than or equal to 1/],
+    [{ nameInput: { actorId: 1, maxChars: 0 } }, / >=1\b/],
+    [{ nameInput: { actorId: 1, maxChars: 17 } }, / <=16\b/],
+    [{ nameInput: { actorId: 0, maxChars: 8 } }, / >=1\b/],
     [{ plugin: "" }, /empty/],
     [{ plugin: "Cmd\nSecond" }, /control characters/],
     [{ plugin: "Cmd\u0000" }, /control characters/],
     [{ scene: "options" }, /./],
-    [{ callCommon: 0 }, /greater than or equal to 1/],
-    [{ callCommon: 1.5 }, /integer/i],
+    [{ callCommon: 0 }, / >=1\b/],
+    [{ callCommon: 1.5 }, /(?:integer|\bint\b)/i],
     [{ label: "" }, /empty/],
     [{ label: "a\nb" }, /control characters/],
     [{ jump: "" }, /empty/],
